@@ -216,6 +216,30 @@ nav button.activo{color:var(--ambar);border-top-color:var(--ambar)}
 .inf-linea{margin:0 0 11px;text-align:justify}
 .inf-vacio{color:#555;font-style:italic}
 
+/* informe — plantilla Circuit Ricardo Tormo (PS2-F12) */
+.informe.rt{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;padding:20px 16px}
+.rt-hoja{display:flex;flex-direction:column}
+.rt-hoja+.rt-hoja{margin-top:34px;padding-top:26px;border-top:2px dashed #bbb}
+.rt-doc{width:84%;margin:0 auto 12px;border-collapse:collapse;font-family:Cambria,Georgia,serif;font-size:10.5px}
+.rt-doc td{border:1px solid #000;padding:4px 6px;text-align:center;vertical-align:middle}
+.rt-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.rt-t td,.rt-t th{border:1px solid #000;padding:3px 6px;vertical-align:middle;text-align:left;font-weight:400;font-size:11px}
+.rt-t .gr{background:#D9D9D9;letter-spacing:.06em;text-align:center}
+.rt-t .gl{background:#D9D9D9;letter-spacing:.06em}
+.rt-t .sec{background:#D9D9D9;text-align:center;font-weight:700;text-decoration:underline;letter-spacing:.02em}
+.rt-t .secl{background:#D9D9D9;font-weight:700;text-decoration:underline}
+.rt-t .val{color:#1F3864}
+.rt-t tr.f td{height:21px}
+.rt-t tr.g td{height:52px}
+.rt-t tr.xl td{height:96px}
+.rt-t .hora{text-align:center;color:#1F3864;white-space:nowrap}
+.rt-t .desc{color:#1F3864;text-align:justify}
+.rt-t .n{text-align:left;width:4%}
+.rt-t .chk{text-align:right;font-weight:700;white-space:nowrap}
+.rt-pie{text-align:center;font-family:Cambria,Georgia,serif;font-size:9px;margin-top:10px}
+.rt-pie b{display:block}
+.rt-hueco{flex:1}
+
 @media print{
   header.cab,.chip-turno,.aviso,.banda-pruebas,.modal,.hoja,nav,.no-print{display:none !important}
   body{background:#fff}
@@ -223,6 +247,15 @@ nav button.activo{color:var(--ambar);border-top-color:var(--ambar)}
   main{padding:0;overflow:visible}
   .informe{border-radius:0;padding:0;font-size:11.5pt}
   .inf-linea,.inf-datos,.inf-banda{break-inside:avoid}
+  .informe.rt{font-size:9pt;padding:0}
+  .rt-hoja{min-height:26.2cm}
+  .rt-hoja+.rt-hoja{break-before:page;margin-top:0;padding-top:0;border-top:none}
+  .rt-t tr{break-inside:avoid}
+  .rt-t thead{display:table-header-group}
+  .rt-t tr.f td{height:.68cm}
+  .rt-t tr.g td{height:2cm}
+  .rt-t tr.xl td{height:3.6cm}
+  .rt-doc{font-size:9pt}
   @page{margin:1.4cm}
 }
 </style>
@@ -235,7 +268,7 @@ nav button.activo{color:var(--ambar);border-top-color:var(--ambar)}
     <span class="chapa" aria-hidden="true"></span>
     <div>
       <h1>Parte de servicio</h1>
-      <p class="sub">Registro del turno · v3.5</p>
+      <p class="sub">Registro del turno · v3.6</p>
     </div>
   </div>
   <div class="estado">
@@ -303,6 +336,7 @@ nav button.activo{color:var(--ambar);border-top-color:var(--ambar)}
     <button class="mini" id="btnImportar">Restaurar copia</button>
     <button class="mini" id="btnArchivo">Turnos anteriores</button>
     <button class="mini" id="btnDiag">Diagnóstico</button>
+    <button class="mini" id="btnAjustes">Plantilla de impresión</button>
     <input type="file" id="fileImport" accept=".json" class="oculto">
   </div>
 </main>
@@ -320,6 +354,17 @@ nav button.activo{color:var(--ambar);border-top-color:var(--ambar)}
   <p class="guia">Estado del móvil y de los datos guardados. Sirve para comprobar que no se ha perdido nada.</p>
   <div id="listaDiag"></div>
   <div class="acciones"><button class="secundario" id="btnVolverDiag">Volver</button></div>
+</main>
+
+<!-- PLANTILLA DE IMPRESIÓN -->
+<main id="v-ajustes" class="formulario oculto">
+  <p class="guia">Formato con el que sale el PDF del parte. Se elige una vez para este móvil y vale para todos los vigilantes.</p>
+  <div class="campo"><label>Plantilla de impresión</label><select id="a-plantilla"></select></div>
+  <p class="guia" id="a-explica"></p>
+  <div class="acciones">
+    <button class="secundario" id="btnVolverAjustes">Volver</button>
+    <button class="primario" id="btnGuardarAjustes">Guardar</button>
+  </div>
 </main>
 
 <!-- INFORME -->
@@ -519,16 +564,17 @@ function conPermiso(p,cb){
 }
 
 // ---------- navegación ----------
-var VISTAS=["turno","nuevo","revisar","historial","archivo","informe","diag"];
+var VISTAS=["turno","nuevo","revisar","historial","archivo","informe","diag","ajustes"];
 function ir(v){
   VISTAS.forEach(function(x){$("v-"+x).classList.toggle("oculto",x!==v)});
   $("navNuevo").classList.toggle("activo",v==="nuevo"||v==="revisar");
-  $("navHistorial").classList.toggle("activo",v==="historial"||v==="archivo"||v==="informe");
+  $("navHistorial").classList.toggle("activo",v==="historial"||v==="archivo"||v==="informe"||v==="diag"||v==="ajustes");
   avisar("");
   if(v==="historial")pintarHistorial();
   if(v==="archivo")pintarArchivo();
   if(v==="informe")pintarInforme();
   if(v==="diag")pintarDiag();
+  if(v==="ajustes")pintarAjustes();
   if(v==="turno")pintarTurnoForm();
   pintarChip(v);
 }
@@ -883,6 +929,38 @@ $("btnVolverHist").onclick=function(){ir("historial")};
 $("btnDiag").onclick=function(){ir("diag")};
 $("btnVolverDiag").onclick=function(){ir("historial")};
 
+// ---------- plantilla de impresión ----------
+// Cada servicio tiene su modelo de parte. Se fija por móvil: el móvil de
+// servicio está siempre en el mismo puesto.
+var PLANTILLAS=[
+  {id:"batlia",nombre:"Parte diario de servicio · Palacio Batlia",
+   txt:"Logos de MED y de la Diputació, tabla con los datos del turno y las entradas en orden, una por párrafo."},
+  {id:"rtormo",nombre:"Parte de incidencia · Circuit Ricardo Tormo (PS2-F12)",
+   txt:"Página 1: lugar, fecha, vigilante y tus entradas en la tabla Hora / Descripción. Las medidas adoptadas y toda la página 2 salen en blanco para rellenar a mano."}
+];
+var plantilla=cargar("ps_plantilla","batlia");
+if(!PLANTILLAS.some(function(x){return x.id===plantilla}))plantilla="batlia";
+$("a-plantilla").innerHTML=PLANTILLAS.map(function(x){
+  return '<option value="'+x.id+'">'+esc(x.nombre)+'</option>'}).join("");
+function explicaPlantilla(){
+  var x=PLANTILLAS.filter(function(y){return y.id===$("a-plantilla").value})[0];
+  $("a-explica").textContent=x?x.txt:"";
+}
+function pintarAjustes(){$("a-plantilla").value=plantilla;explicaPlantilla()}
+$("a-plantilla").onchange=explicaPlantilla;
+$("btnAjustes").onclick=function(){ir("ajustes")};
+$("btnVolverAjustes").onclick=function(){ir("historial")};
+$("btnGuardarAjustes").onclick=function(){
+  var nueva=$("a-plantilla").value;
+  if(nueva===plantilla){ir("historial");return}
+  pedirPin("PIN maestro","Cambiar la plantilla afecta a los partes de todos los vigilantes de este móvil. Solo el jefe de equipo.",
+    esMaestro,function(){
+      plantilla=nueva;guardar("ps_plantilla",plantilla);
+      ir("historial");
+      avisar("Plantilla guardada: "+PLANTILLAS.filter(function(y){return y.id===plantilla})[0].nombre+".");
+    });
+};
+
 // ---------- turnos archivados ----------
 function pintarArchivo(){
   $("archivoVacio").classList.toggle("oculto",archivo.length>0);
@@ -974,7 +1052,8 @@ function pintarDiag(){
     sw?"El navegador guarda una copia de la app. Para comprobarlo de verdad: modo avión y abrir la app."
       :"Este navegador no guarda copia de la app: sin cobertura puede no abrir.");
 
-  add("ok","Versión","App v3.5 · formato de datos v"+ESQUEMA+".");
+  add("ok","Plantilla de impresión",(PLANTILLAS.filter(function(y){return y.id===plantilla})[0]||{}).nombre||"—");
+  add("ok","Versión","App v3.6 · formato de datos v"+ESQUEMA+".");
 
   $("listaDiag").innerHTML=f.map(function(x){
     return '<article class="tarjeta'+(x.n==="mal"?" incidencia":(x.n==="atencion"?" atencion":""))+'">'+
@@ -999,7 +1078,7 @@ function pintarDiag(){
 // ---------- copia de seguridad JSON ----------
 function exportarJSON(){
   var datos={version:ESQUEMA,copiaDe:new Date().toISOString(),
-    turno:turno,partes:partes,archivo:archivo,pins:pins,maestro:maestro};
+    turno:turno,partes:partes,archivo:archivo,pins:pins,maestro:maestro,plantilla:plantilla};
   try{
     var blob=new Blob([JSON.stringify(datos,null,2)],{type:"application/json"});
     var url=URL.createObjectURL(blob);
@@ -1038,6 +1117,7 @@ $("fileImport").onchange=function(ev){
       if(Array.isArray(d.archivo)){archivo=d.archivo;guardar("ps_archivo",archivo)}
       if(d.pins){pins=d.pins;guardar("ps_pins",pins)}
       if(d.maestro){maestro=d.maestro;guardar("ps_maestro",maestro)}
+      if(d.plantilla&&PLANTILLAS.some(function(x){return x.id===d.plantilla})){plantilla=d.plantilla;guardar("ps_plantilla",plantilla)}
       guardar("ps_version",ESQUEMA);
       pintarHistorial();pintarChip("historial");
       avisar("Copia restaurada"+(d.copiaDe?" (del "+fechaCorta(d.copiaDe)+")":"")+".");
@@ -1113,6 +1193,8 @@ function normalizarTexto(txt){
 // La nota fija no es un hecho cronológico: va sin hora y al final del parte.
 function esNotaFija(p){return /^\s*\(\*\)/.test(p.texto||"")}
 function pintarInforme(){
+  $("informe").classList.toggle("rt",plantilla==="rtormo");
+  if(plantilla==="rtormo")return pintarInformeRT();
   var d=datosInforme();
   var t=d.t;
   var crono=entradasDelParte(t,d.lista);
@@ -1139,12 +1221,98 @@ function pintarInforme(){
   }
   $("informe").innerHTML=h;
 }
+// ---- Plantilla Circuit Ricardo Tormo: formato de parte de incidencia PS2-F12 ----
+// Página 1 con los datos del turno y las entradas en la tabla Hora/Descripción.
+// Lo que la app no registra (2.º vigilante, medidas, toda la página 2) sale
+// en blanco, idéntico al impreso, para rellenarlo a boli.
+var RT_FILAS=18;        // filas de Hora/Descripción que trae el impreso
+var RT_CAR_LINEA=88;    // caracteres que caben más o menos en una línea de la descripción
+function rtCabecera(pag){
+  return '<table class="rt-doc"><tr><td rowspan="2" style="width:20%">Documento</td>'+
+    '<td style="width:40%">Plan de Seguridad-Formatos</td><td style="width:18%">07/2017</td><td>Código: PS2-F12</td></tr>'+
+    '<tr><td>FORMATO DE PARTE DE INCIDENCIA</td><td>Página:'+pag+'º</td><td>Versión: 5</td></tr></table>';
+}
+function rtPie(){
+  return '<div class="rt-hueco"></div><p class="rt-pie"><b>CIRCUIT RICARDO TORMO</b>Autovía A-3, salida 334, Cheste, 46380 Valencia.</p>';
+}
+function rtFilas(n,cls,celdas){var h="";for(var i=0;i<n;i++)h+='<tr class="'+cls+'">'+celdas(i)+'</tr>';return h}
+function pintarInformeRT(){
+  var d=datosInforme();
+  var t=d.t;
+  var crono=entradasDelParte(t,d.lista);
+  var conHora=crono.filter(function(p){return !esNotaFija(p)});
+  var vs=(t.vigilante||"").toUpperCase()+(t.tip?" · TIP "+t.tip:"");
+  var BOX="\u2610";
+  // página 1
+  var h='<div class="rt-hoja">'+rtCabecera(1)+
+    '<table class="rt-t"><colgroup><col style="width:13%"><col style="width:42%"><col style="width:15%"><col></colgroup>'+
+    '<tr><td colspan="4" class="sec">DONDE Y CUANDO HA OCURRIDO</td></tr>'+
+    '<tr class="f"><td class="gr">Lugar:</td><td colspan="3" class="val">'+esc((t.servicio||"").toUpperCase())+'</td></tr>'+
+    '<tr class="f"><td class="gr">Fecha:</td><td class="val">'+esc(fechaDelParte(crono))+'</td>'+
+    '<td class="gr">Hora:</td><td class="val">'+esc(conHora.length?conHora[0].hora:"")+'</td></tr>'+
+    '</table>'+
+    '<table class="rt-t"><colgroup><col style="width:8%"><col style="width:42%"><col style="width:8%"><col></colgroup>'+
+    '<tr><td colspan="4" class="sec">PERSONAL DE SERVICIO</td></tr>'+
+    '<tr class="f"><td class="gl">VS</td><td class="val">'+esc(vs)+'</td><td class="gl">VS</td><td></td></tr>'+
+    '<tr class="f"><td class="gl">OTROS</td><td></td><td class="gl">OTROS</td><td></td></tr>'+
+    '</table>'+
+    '<table class="rt-t"><colgroup><col style="width:8%"><col></colgroup>'+
+    '<thead><tr><td colspan="2" class="sec">QUÉ PASÓ Y COMO OCURRIÓ</td></tr>'+
+    '<tr><td class="gl">HORA</td><td class="gr">DESCRIPCIÓN DE LA SITUACIÓN</td></tr></thead><tbody>';
+  var usadas=0;
+  crono.forEach(function(p){
+    var lineas=normalizarTexto(p.texto);
+    var texto=(p.tipo?esc(p.tipo.toUpperCase())+'. ':'')+lineas.map(esc).join('<br>');
+    h+='<tr class="f"><td class="hora">'+(esNotaFija(p)?'':esc(p.hora)+'h')+'</td><td class="desc">'+texto+'</td></tr>';
+    // cuántas filas del impreso ocupa esta entrada (para no pasar de una hoja)
+    lineas.forEach(function(l){usadas+=Math.max(1,Math.ceil(l.length/RT_CAR_LINEA))});
+  });
+  h+=rtFilas(Math.max(0,RT_FILAS-usadas),"f",function(){return '<td></td><td></td>'});
+  h+='</tbody></table>'+
+    '<table class="rt-t"><colgroup><col class="n"><col></colgroup>'+
+    '<tr><td colspan="2" class="sec">INDIQUE LAS MEDIDAS DE SEGURIDAD ADOPTADAS PARA NEUTRALIZAR LA INCIDENCIA</td></tr>'+
+    rtFilas(5,"f",function(i){return '<td>'+(i+1)+'</td><td></td>'})+
+    '</table>'+rtPie()+'</div>';
+  // página 2: en blanco, como el impreso
+  h+='<div class="rt-hoja">'+rtCabecera(2)+
+    '<table class="rt-t"><colgroup><col style="width:33%"><col style="width:10%"><col style="width:31%"><col></colgroup>'+
+    '<tr><td colspan="4" class="sec">¿SOLICITÓ AYUDA EXTERNA O DIÓ AVISO A ALGUIEN? ¿A QUIÉN?</td></tr>'+
+    '<tr><td class="gr">SE AVISA A</td><td class="gr">HORA</td><td class="gr">SE AVISA A</td><td class="gr">HORA</td></tr>'+
+    rtFilas(2,"f",function(){return '<td></td><td></td><td></td><td></td>'})+
+    '</table>'+
+    '<table class="rt-t"><colgroup><col style="width:25%"><col style="width:12%"><col style="width:20%"><col style="width:15%"><col></colgroup>'+
+    '<tr><td colspan="5" class="sec">¿QUIÉN ACUDIÓ EN SU AUXILIO?</td></tr>'+
+    rtFilas(3,"f",function(){return '<td></td><td class="gr">LLEGADA</td><td></td><td class="gr">SALIDA</td><td></td>'})+
+    '</table>'+
+    '<table class="rt-t"><colgroup><col style="width:30%"><col style="width:14%"><col></colgroup>'+
+    '<tr><td colspan="2" class="secl">¿HA HABIDO DETENIDOS O IDENTIFICADOS?</td><td class="chk" style="background:#D9D9D9">SI '+BOX+'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NO '+BOX+'</td></tr>'+
+    '<tr><td class="gr">NOMBRE Y APELLIDOS</td><td class="gr">DNI</td><td class="gr">OBJETOS INTERVENIDOS EN EL CACHEO</td></tr>'+
+    rtFilas(3,"g",function(){return '<td></td><td></td><td></td>'})+
+    '</table>'+
+    '<table class="rt-t"><tr><td class="sec">¿QUÉ DAÑOS SE HAN PRODUCIDO?</td></tr><tr class="xl"><td></td></tr></table>'+
+    '<table class="rt-t"><colgroup><col style="width:68%"><col></colgroup>'+
+    '<tr><td class="secl">¿HA HABIDO TESTIGOS?</td><td class="chk" style="background:#D9D9D9">'+BOX+' SI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+BOX+' NO</td></tr>'+
+    '<tr><td class="gr">NOMBRE Y APELLIDOS</td><td class="gr">TELÉFONO</td></tr>'+
+    rtFilas(2,"f",function(){return '<td></td><td></td>'})+
+    '</table>'+
+    '<table class="rt-t"><colgroup><col style="width:18%"><col style="width:15%"><col style="width:13%"><col style="width:16%"><col style="width:13%"><col></colgroup>'+
+    '<tr><td colspan="4" class="secl">SE ENTREGAN LOS DETENIDOS A LOS SIGUIENTES AGENTES?</td><td colspan="2" class="chk" style="background:#D9D9D9">SI '+BOX+'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+BOX+' NO</td></tr>'+
+    rtFilas(2,"f",function(){return '<td class="gr">Nº TIP</td><td></td><td class="gr">CUERPO</td><td></td><td class="gr">MATRÍCULA</td><td></td>'})+
+    '</table>'+rtPie()+'</div>';
+  $("informe").innerHTML=h;
+}
+
 // Nombre que Chrome propondrá al guardar el PDF, con el formato del servicio.
 function nombreDelParte(){
   var d=datosInforme();
   var t=d.t;
   var crono=entradasDelParte(t,d.lista);
   var f=fechaDelParte(crono).replace(/\//g,"-");
+  if(plantilla==="rtormo"){
+    var cH=crono.filter(function(p){return !esNotaFija(p)});
+    var hh=(cH.length?cH[0].hora:(t.horaInicio||"00:00")).replace(":","_");
+    return f+" - PARTE DE INCIDENCIA "+(t.servicio||"").toUpperCase()+" ("+hh+"H)";
+  }
   var hi=(t.horaInicio||"00:00").replace(":","_");
   var hf=(t.horaFin||"00:00").replace(":","_");
   return f+" - PARTE DIARIO DE SERVICIO "+(t.servicio||"").toUpperCase()+" ("+hi+"H A "+hf+"H)";
